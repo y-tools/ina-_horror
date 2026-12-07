@@ -185,7 +185,7 @@ segs.forEach(b=>b.addEventListener('click',()=>{setMode(b.dataset.m);markDiff()}
 const DIFF={normal:20,hard:15},dbtn=[...document.querySelectorAll('.diff button')];
 function markDiff(){dbtn.forEach(b=>b.classList.toggle('on',S.mode==='jump'&&S.jump===DIFF[b.dataset.d]));
  const d=Object.keys(DIFF).find(k=>S.mode==='jump'&&S.jump===DIFF[k]),bd=$('dBadge');
- bd.textContent=d==='hard'?'ハード':d==='normal'?'ノーマル':'カスタム';bd.className='badge'+(d?(d==='hard'?' hard':''):' custom')}
+ bd.textContent=d==='hard'?'ハード':d==='normal'?'ノーマル':'';bd.className='badge'+(d?(d==='hard'?' hard':''):' custom')}
 dbtn.forEach(b=>b.addEventListener('click',()=>{const j=$('jump');j.value=DIFF[b.dataset.d];j.dispatchEvent(new Event('input'));setMode('jump');markDiff()}));
 $('jump').addEventListener('input',markDiff);markDiff();
 

@@ -34,15 +34,21 @@ h1{margin:0;font:400 clamp(30px,5vw,46px)/1.05 "Dela Gothic One",sans-serif;colo
 .pill{padding:6px 16px;border:1px solid var(--line);border-radius:99px;color:var(--dim);font-size:14px;background:var(--panel)}
 .pill.on{color:#fff;border-color:var(--hot);box-shadow:0 0 14px rgba(255,30,50,.45)}
 .pill.on::before{content:"● ";color:var(--hot);animation:flick 1.2s infinite}
-main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:12px max(4vw,16px) 28px;max-width:1300px;margin:auto}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+header{padding:14px max(3vw,16px) 4px}
+.hr{display:flex;align-items:center;gap:10px}
+.gear{min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:#e6c3c6;font-weight:700;cursor:pointer}
+main{flex:1;display:flex;padding:8px max(3vw,16px) 14px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:inset 0 0 60px rgba(120,0,15,.18)}
-.read{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
-#num{font:400 clamp(96px,17vw,190px)/.9 "Dela Gothic One",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .2s,text-shadow .2s}
+#stage{flex:1;display:flex;flex-direction:column;min-height:0}
+.read{display:flex;align-items:flex-end;justify-content:center;gap:12px}
+#mood{text-align:center}
+#num{font:400 min(30vw,34vh)/.9 "Dela Gothic One",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .2s,text-shadow .2s}
 #num.warn{color:#ffb3ba;text-shadow:0 0 22px rgba(255,40,60,.6)}
 #num.hot{color:var(--hot);text-shadow:0 0 34px rgba(255,20,40,.95)}
-.unit{font:400 30px "Dela Gothic One";color:var(--dim);padding-bottom:14px}
-#mood{margin:6px 0 14px;font-size:20px;color:#d9a5aa;min-height:30px;letter-spacing:.08em}
+.unit{font:400 min(6vw,6vh) "Dela Gothic One";color:var(--dim);padding-bottom:2vh}
+#mood{margin:6px 0 14px;font-size:clamp(18px,2.6vh,28px);color:#d9a5aa;min-height:30px;letter-spacing:.08em}
 .bar{position:relative;height:30px;border-radius:6px;background:#1a0b0d;border:1px solid var(--line);overflow:hidden}
 #fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#3b0a10,#8e0015 60%,#ff2a3d)}
 #peakT{position:absolute;top:0;bottom:0;width:3px;background:#fff;opacity:.8;left:0}
@@ -52,7 +58,7 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;p
 .stats div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .stats b{display:block;font:400 26px "Dela Gothic One";white-space:nowrap}
 .stats span{font-size:13px;color:var(--dim)}
-.fig{position:relative;height:170px;border:1px solid var(--line);border-radius:10px;background:#0c0506}
+.fig{position:relative;flex:1;min-height:110px;border:1px solid var(--line);border-radius:10px;background:#0c0506}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .btn{min-height:52px;padding:0 22px;border-radius:10px;border:1px solid var(--line);background:#1b0a0c;font-weight:700;cursor:pointer}
@@ -60,7 +66,7 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;p
 .btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 #err{color:#ff9aa4;font-size:14px;margin-top:10px;min-height:1em}
 </style>
-<header><h1>恐怖デシベル計</h1><span class="pill" id="pill">待機中</span></header>
+<header><h1>恐怖デシベル計</h1><div class="hr"><span class="pill" id="pill">待機中</span><button class="gear" id="openSet" aria-controls="panel">⚙ 設定</button></div></header>
 <main>
 <section class="card" id="stage">
  <div class="read"><div id="num">--</div><div class="unit">dB</div></div>
@@ -75,13 +81,21 @@ main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;p
  <div class="fig"><canvas id="cv"></canvas></div>
  <div class="btns">
   <button class="btn main" id="go">計測開始</button>
-  <button class="btn" id="test">テスト発動</button>
-  <button class="btn" id="reset">記録リセット</button>
  </div>
  <div id="err"></div>
 </section>
+</main>
 
 <style>
+#panel{position:fixed;top:0;right:0;bottom:0;z-index:80;width:min(440px,92vw);overflow-y:auto;border-radius:14px 0 0 14px;
+ padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:calc(env(safe-area-inset-bottom) + 24px);background:#140809;
+ transform:translateX(105%);transition:transform .28s ease;-webkit-overflow-scrolling:touch}
+#panel.open{transform:none}
+#veil{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.6);display:none}
+#veil.open{display:block}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.ph h2{margin:0}
+.side .btns{margin:0 0 22px}
 .side h2{margin:0 0 14px;font:400 22px "Dela Gothic One";color:#e6c3c6}
 .row{margin-bottom:18px}
 .row label{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:6px}
@@ -99,8 +113,10 @@ select{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line
 #log li b{color:var(--hot);white-space:nowrap}
 #log .empty{color:var(--dim);border:0}
 </style>
-<aside class="card side">
- <h2>判定の設定</h2>
+<div id="veil"></div>
+<aside class="card side" id="panel" aria-hidden="true">
+ <div class="ph"><h2>判定の設定</h2><button class="gear" id="closeSet">閉じる ✕</button></div>
+ <div class="btns"><button class="btn" id="test">テスト発動</button><button class="btn" id="reset">記録リセット</button></div>
  <div class="row"><label>判定方式</label>
   <div class="seg"><button data-m="abs">しきい値超え</button><button data-m="jump">急上昇</button></div>
   <small id="modeNote"></small></div>
@@ -115,7 +131,6 @@ select{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line
  <h2>発動ログ</h2>
  <ul id="log"><li class="empty">まだ誰も叫んでいない…</li></ul>
 </aside>
-</main>
 
 <style>
 #alarm{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;cursor:pointer;
@@ -198,7 +213,7 @@ function loop(){
 /* ---- 表示 ---- */
 const moods=[[.45,'……静かすぎる'],[.7,'何かが……いる'],[.88,'来る……来る……'],[1,'!!! 気配が近い !!!']];
 function render(){
- const t=target();$('num').textContent=Math.round(disp);
+ const t=target();$('num').textContent=running?Math.round(disp):'--';
  const r=(disp-MIN)/Math.max(1,t-MIN);
  $('num').className=r>=.92?'hot':r>=.75?'warn':'';
  if(!alarmOn)$('mood').textContent=(moods.find(m=>r<m[0])||moods[3])[1];
@@ -265,6 +280,10 @@ $('go').addEventListener('click',()=>running?stop():start());
 $('test').addEventListener('click',async()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){}fire(0,true)});
 $('reset').addEventListener('click',()=>{count=0;maxRec=0;log.length=0;hist.length=0;base=null;$('cnt').textContent=0;renderLog();render();drawHist()});
 $('alarm').addEventListener('click',endAlarm);
+const panel=(o)=>{$('panel').classList.toggle('open',o);$('veil').classList.toggle('open',o);$('panel').setAttribute('aria-hidden',!o)};
+$('openSet').addEventListener('click',()=>panel(true));
+$('closeSet').addEventListener('click',()=>panel(false));
+$('veil').addEventListener('click',()=>panel(false));
 render();
 }
 </script>

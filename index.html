@@ -38,6 +38,10 @@ html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;height:100dvh}
 header{padding:14px max(3vw,16px) 4px}
 .hr{display:flex;align-items:center;gap:10px}
+.diff{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--panel)}
+.diff button{min-height:48px;padding:0 18px;border:0;background:transparent;color:var(--dim);font-weight:700;cursor:pointer}
+.diff button.on{background:#7a0012;color:#fff}
+.diff button[data-d=hard].on{background:#d0001f;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
 .gear{min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:#e6c3c6;font-weight:700;cursor:pointer}
 main{flex:1;display:flex;padding:8px max(3vw,16px) 14px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:inset 0 0 60px rgba(120,0,15,.18)}
@@ -67,7 +71,7 @@ main{flex:1;display:flex;padding:8px max(3vw,16px) 14px;min-height:0}
 .btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 #err{color:#ff9aa4;font-size:14px;margin-top:10px;min-height:1em}
 </style>
-<header><h1>恐怖デシベル計</h1><div class="hr"><span class="pill" id="pill">待機中</span><button class="gear" id="openSet" aria-controls="panel">⚙ 設定</button></div></header>
+<header><h1>恐怖デシベル計</h1><div class="hr"><span class="pill" id="pill">待機中</span><div class="diff" role="group" aria-label="難易度"><button data-d="normal">ノーマル</button><button data-d="hard">ハード</button></div><button class="gear" id="openSet" aria-controls="panel">⚙ 設定</button></div></header>
 <main>
 <section class="card" id="stage">
  <div class="read"><div id="num" class="idle">0</div><div class="unit">dB</div></div>
@@ -150,7 +154,7 @@ select{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={mode:'abs',th:85,jump:20,hold:3,sound:'buzzer',vol:80,cal:100};
+const S={mode:'jump',th:85,jump:20,hold:3,sound:'buzzer',vol:80,cal:100};
 try{Object.assign(S,JSON.parse(localStorage.getItem('horrorDb')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('horrorDb',JSON.stringify(S))}catch(e){}};
 let ac=null,an=null,src=null,stream=null,buf=null,raf=0,running=false,lvl=0,disp=0,base=null,peak=0,peakAt=0,maxRec=0,count=0,lastHist=0,lock=null;
@@ -168,7 +172,12 @@ const segs=[...document.querySelectorAll('.seg button')];
 const setMode=m=>{S.mode=m;save();segs.forEach(b=>b.classList.toggle('on',b.dataset.m===m));
  $('rowTh').style.display=m==='abs'?'':'none';$('rowJump').style.display=m==='jump'?'':'none';
  $('modeNote').textContent=m==='abs'?'音量が決めた値を超えたら発動。叫び声の大きさで判定':'周りの騒がしさから急に跳ね上がったら発動。BGMや雑談があっても使いやすい'};
-segs.forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));setMode(S.mode);
+segs.forEach(b=>b.addEventListener('click',()=>{setMode(b.dataset.m);markDiff()}));setMode(S.mode);
+/* 難易度: ノーマル=急上昇+20dB / ハード=急上昇+15dB */
+const DIFF={normal:20,hard:15},dbtn=[...document.querySelectorAll('.diff button')];
+function markDiff(){dbtn.forEach(b=>b.classList.toggle('on',S.mode==='jump'&&S.jump===DIFF[b.dataset.d]))}
+dbtn.forEach(b=>b.addEventListener('click',()=>{const j=$('jump');j.value=DIFF[b.dataset.d];j.dispatchEvent(new Event('input'));setMode('jump');markDiff()}));
+$('jump').addEventListener('input',markDiff);markDiff();
 
 /* ---- マイク ---- */
 async function start(){

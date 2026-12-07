@@ -35,7 +35,7 @@ h1{margin:0;font:400 clamp(30px,5vw,46px)/1.05 "Dela Gothic One",sans-serif;colo
 .pill.on{color:#fff;border-color:var(--hot);box-shadow:0 0 14px rgba(255,30,50,.45)}
 .pill.on::before{content:"● ";color:var(--hot);animation:flick 1.2s infinite}
 html,body{height:100%;overflow:hidden}
-body{display:flex;flex-direction:column;height:100dvh}
+body{display:flex;flex-direction:column;height:100vh;height:var(--app-h,100dvh)}
 header{padding:14px max(3vw,16px) 4px}
 .hr{display:flex;align-items:center;gap:10px}
 .diff{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--panel)}
@@ -45,17 +45,17 @@ header{padding:14px max(3vw,16px) 4px}
 .gear{min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:#e6c3c6;font-weight:700;cursor:pointer}
 main{flex:1;display:flex;padding:8px max(3vw,16px) 14px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:inset 0 0 60px rgba(120,0,15,.18)}
-#stage{flex:1;display:flex;flex-direction:column;min-height:0}
+#stage{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #stage>*{flex-shrink:0}#stage>.fig{flex-shrink:1}
 .read{display:flex;align-items:flex-end;justify-content:center;gap:12px}
 #mood{text-align:center}
 .uc{display:flex;flex-direction:column;align-items:flex-start;gap:.6vh;padding-bottom:2vh}
 .uc .unit{padding-bottom:0}
-.badge{font:400 min(10vw,10vh)/1 "Dela Gothic One";color:#b98a90;white-space:nowrap;letter-spacing:.04em}
+.badge{font:400 min(10vw,calc(var(--app-h,100vh)*.08))/1 "Dela Gothic One";color:#b98a90;white-space:nowrap;letter-spacing:.04em}
 .badge.hard{color:#e0303f}
 .badge.custom{color:var(--dim)}
 
-#num{font:400 min(30vw,30vh)/.9 "Dela Gothic One",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .2s,text-shadow .2s}
+#num{font:400 min(30vw,calc(var(--app-h,100vh)*.24))/.9 "Dela Gothic One",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .2s,text-shadow .2s}
 #num.warn{color:#ffb3ba;text-shadow:0 0 22px rgba(255,40,60,.6)}
 #num.idle{opacity:.25}
 #num.hot{color:var(--hot);text-shadow:0 0 34px rgba(255,20,40,.95)}
@@ -70,9 +70,10 @@ main{flex:1;display:flex;padding:8px max(3vw,16px) 14px;min-height:0}
 .stats div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .stats b{display:block;font:400 26px "Dela Gothic One";white-space:nowrap}
 .stats span{font-size:13px;color:var(--dim)}
-.fig{position:relative;flex:1;min-height:110px;border:1px solid var(--line);border-radius:10px;background:#0c0506}
+.fig{position:relative;flex:1;min-height:70px;border:1px solid var(--line);border-radius:10px;background:#0c0506}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#stage>.btns{position:sticky;bottom:0;z-index:2;padding-top:6px;background:linear-gradient(transparent,#140809 30%)}
 .btn{min-height:52px;padding:0 22px;border-radius:10px;border:1px solid var(--line);background:#1b0a0c;font-weight:700;cursor:pointer}
 .btn.main{background:linear-gradient(#b0001a,#6a000e);border-color:#ff3a4c;color:#fff;font-size:18px;flex:1 1 200px;box-shadow:0 0 20px rgba(200,0,30,.35)}
 .btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
@@ -161,6 +162,8 @@ select{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line
 <script>
 {
 const $=id=>document.getElementById(id);
+const setH=()=>document.documentElement.style.setProperty('--app-h',(window.visualViewport?visualViewport.height:innerHeight)+'px');
+setH();addEventListener('resize',setH);addEventListener('orientationchange',()=>setTimeout(setH,300));window.visualViewport&&visualViewport.addEventListener('resize',setH);
 const S={mode:'jump',th:85,jump:20,hold:3,sound:'buzzer',vol:80,cal:100};
 try{Object.assign(S,JSON.parse(localStorage.getItem('horrorDb')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('horrorDb',JSON.stringify(S))}catch(e){}};

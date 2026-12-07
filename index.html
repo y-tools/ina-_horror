@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>恐怖デシベル計</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 深夜の心霊検証番組の計測機材 / IDEA: 古びた計器が「悲鳴」を検知する
+   PICTURE: 血のように滲む巨大なdB表示と波形 / COLOUR: 漆黒・血赤・骨白 / TYPE: Dela Gothic One + Zen Kaku Gothic New */
+:root{--bg:#060304;--blood:#9e0016;--hot:#ff2a3d;--ink:#ece1df;--dim:#8d7476;--panel:rgba(20,8,10,.82);--line:#3b171b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 90% at 50% 35%,#22070b 0%,var(--bg) 68%) fixed;color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",sans-serif;overflow-x:hidden;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none}
+body::before{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:50;opacity:.09;animation:grain .6s steps(4) infinite;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:49;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%)}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-6%)}75%{transform:translate(-3%,5%)}}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.25}95%{opacity:.9}96%{opacity:.1}98%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,select,input{font:inherit;color:inherit}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px max(4vw,16px) 6px;flex-wrap:wrap}
+h1{margin:0;font:400 clamp(30px,5vw,46px)/1.05 "Dela Gothic One",sans-serif;color:var(--hot);letter-spacing:.04em;
+ text-shadow:0 0 18px rgba(255,20,40,.55),0 3px 0 #3a0008;animation:flick 6s infinite}
+.pill{padding:6px 16px;border:1px solid var(--line);border-radius:99px;color:var(--dim);font-size:14px;background:var(--panel)}
+.pill.on{color:#fff;border-color:var(--hot);box-shadow:0 0 14px rgba(255,30,50,.45)}
+.pill.on::before{content:"● ";color:var(--hot);animation:flick 1.2s infinite}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:12px max(4vw,16px) 28px;max-width:1300px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:inset 0 0 60px rgba(120,0,15,.18)}
+.read{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+#num{font:400 clamp(96px,17vw,190px)/.9 "Dela Gothic One",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .2s,text-shadow .2s}
+#num.warn{color:#ffb3ba;text-shadow:0 0 22px rgba(255,40,60,.6)}
+#num.hot{color:var(--hot);text-shadow:0 0 34px rgba(255,20,40,.95)}
+.unit{font:400 30px "Dela Gothic One";color:var(--dim);padding-bottom:14px}
+#mood{margin:6px 0 14px;font-size:20px;color:#d9a5aa;min-height:30px;letter-spacing:.08em}
+.bar{position:relative;height:30px;border-radius:6px;background:#1a0b0d;border:1px solid var(--line);overflow:hidden}
+#fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#3b0a10,#8e0015 60%,#ff2a3d)}
+#peakT{position:absolute;top:0;bottom:0;width:3px;background:#fff;opacity:.8;left:0}
+#mark{position:absolute;top:-4px;bottom:-4px;width:3px;background:#ffe6e9;box-shadow:0 0 10px #ff2a3d;left:65%}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stats b{display:block;font:400 26px "Dela Gothic One";white-space:nowrap}
+.stats span{font-size:13px;color:var(--dim)}
+.fig{position:relative;height:170px;border:1px solid var(--line);border-radius:10px;background:#0c0506}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:52px;padding:0 22px;border-radius:10px;border:1px solid var(--line);background:#1b0a0c;font-weight:700;cursor:pointer}
+.btn.main{background:linear-gradient(#b0001a,#6a000e);border-color:#ff3a4c;color:#fff;font-size:18px;flex:1 1 200px;box-shadow:0 0 20px rgba(200,0,30,.35)}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#err{color:#ff9aa4;font-size:14px;margin-top:10px;min-height:1em}
+</style>
+<header><h1>恐怖デシベル計</h1><span class="pill" id="pill">待機中</span></header>
+<main>
+<section class="card" id="stage">
+ <div class="read"><div id="num">--</div><div class="unit">dB</div></div>
+ <div id="mood">……マイクを起こしてください</div>
+ <div class="bar"><div id="fill"></div><div id="peakT"></div><div id="mark"></div></div>
+ <div class="scale"><span>30</span><span>50</span><span>70</span><span>90</span><span>110</span><span>130</span></div>
+ <div class="stats">
+  <div><span>平常レベル</span><b id="base">--</b></div>
+  <div><span>最大記録</span><b id="max">--</b></div>
+  <div><span>びっくり回数</span><b id="cnt">0</b></div>
+ </div>
+ <div class="fig"><canvas id="cv"></canvas></div>
+ <div class="btns">
+  <button class="btn main" id="go">計測開始</button>
+  <button class="btn" id="test">テスト発動</button>
+  <button class="btn" id="reset">記録リセット</button>
+ </div>
+ <div id="err"></div>
+</section>
+
+<style>
+.side h2{margin:0 0 14px;font:400 22px "Dela Gothic One";color:#e6c3c6}
+.row{margin-bottom:18px}
+.row label{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:6px}
+.row output{color:var(--hot);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row small{display:block;color:var(--dim);font-size:13px;margin-top:4px}
+input[type=range]{width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#3b0a10,#ff2a3d)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#efe3e1;border:3px solid #7a0012;box-shadow:0 0 10px #ff2a3d}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:46px;border:0;background:#160809;cursor:pointer;font-weight:700;color:var(--dim)}
+.seg button.on{background:#7a0012;color:#fff}
+select{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:#160809;padding:0 12px;font-size:16px}
+#log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:15px}
+#log li{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px dashed var(--line)}
+#log li b{color:var(--hot);white-space:nowrap}
+#log .empty{color:var(--dim);border:0}
+</style>
+<aside class="card side">
+ <h2>判定の設定</h2>
+ <div class="row"><label>判定方式</label>
+  <div class="seg"><button data-m="abs">しきい値超え</button><button data-m="jump">急上昇</button></div>
+  <small id="modeNote"></small></div>
+ <div class="row" id="rowTh"><label for="th">しきい値 <output id="thV"></output></label><input type="range" id="th" min="40" max="125" step="1"></div>
+ <div class="row" id="rowJump"><label for="jump">平常からの上昇幅 <output id="jumpV"></output></label><input type="range" id="jump" min="6" max="45" step="1"></div>
+ <div class="row"><label for="hold">シグナル表示 <output id="holdV"></output></label><input type="range" id="hold" min="1" max="10" step="0.5"><small>この秒数が過ぎると自動で平常に戻ります</small></div>
+ <div class="row"><label for="sound">ブザーの音</label>
+  <select id="sound"><option value="buzzer">ブザー（ブーッ）</option><option value="siren">サイレン</option><option value="scream">悲鳴ノイズ</option><option value="none">鳴らさない</option></select></div>
+ <div class="row"><label for="vol">ブザー音量 <output id="volV"></output></label><input type="range" id="vol" min="0" max="100" step="5"></div>
+ <div class="row"><label for="cal">校正オフセット <output id="calV"></output></label><input type="range" id="cal" min="60" max="140" step="1">
+  <small>iPadのマイクは校正されていないため目安値です。騒音計アプリ等と並べて同じ値になるよう合わせてください</small></div>
+ <h2>発動ログ</h2>
+ <ul id="log"><li class="empty">まだ誰も叫んでいない…</li></ul>
+</aside>
+</main>
+
+<style>
+#alarm{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;cursor:pointer;
+ background:#7d0010;animation:strobe .18s steps(2) infinite}
+#alarm.show{display:flex}
+@keyframes strobe{0%{background:#c4001c}50%{background:#1a0003}}
+#alarm .big{font:400 clamp(90px,22vw,260px)/1 "Dela Gothic One";color:#fff;text-shadow:0 0 40px #ff0022,6px 6px 0 #000;animation:shake .09s infinite}
+@keyframes shake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-8px,5px) rotate(-1.5deg)}50%{transform:translate(7px,-6px) rotate(1deg)}75%{transform:translate(-5px,-4px) rotate(.5deg)}}
+#alarm .sub{font:400 clamp(26px,4.5vw,44px) "Dela Gothic One";color:#fff;background:#000;padding:4px 22px}
+#cd{width:min(70vw,640px);height:14px;background:rgba(0,0,0,.6);border:2px solid #fff;margin-top:18px}
+#cdF{height:100%;background:#fff;width:100%}
+#alarm small{color:#fff;opacity:.8;font-size:15px}
+</style>
+<div id="alarm" role="alert"><div class="big">ビクッ!!</div><div class="sub">びっくり判定 <span id="aDb">--</span> dB</div><div id="cd"><div id="cdF"></div></div><small>タップで解除</small></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={mode:'abs',th:85,jump:20,hold:3,sound:'buzzer',vol:80,cal:100};
+try{Object.assign(S,JSON.parse(localStorage.getItem('horrorDb')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('horrorDb',JSON.stringify(S))}catch(e){}};
+let ac=null,an=null,src=null,stream=null,buf=null,raf=0,running=false,lvl=0,disp=0,base=null,peak=0,peakAt=0,maxRec=0,count=0,lastHist=0,lock=null;
+let alarmOn=false,coolUntil=0,tmr=0;
+const hist=[],HN=300,log=[];
+const MIN=30,MAX=130,pos=v=>Math.max(0,Math.min(100,(v-MIN)/(MAX-MIN)*100));
+const target=()=>S.mode==='abs'?S.th:(base??40)+S.jump;
+
+/* ---- 設定 ---- */
+const units={th:' dB',jump:' dB',hold:' 秒',vol:' %',cal:''};
+Object.keys(units).forEach(k=>{const el=$(k),out=$(k+'V');el.value=S[k];
+ const up=()=>{S[k]=+el.value;out.textContent=(k==='cal'?'+':'')+el.value+units[k];save()};el.addEventListener('input',up);up()});
+$('sound').value=S.sound;$('sound').addEventListener('change',e=>{S.sound=e.target.value;save()});
+const segs=[...document.querySelectorAll('.seg button')];
+const setMode=m=>{S.mode=m;save();segs.forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('rowTh').style.display=m==='abs'?'':'none';$('rowJump').style.display=m==='jump'?'':'none';
+ $('modeNote').textContent=m==='abs'?'音量が決めた値を超えたら発動。叫び声の大きさで判定':'周りの騒がしさから急に跳ね上がったら発動。BGMや雑談があっても使いやすい'};
+segs.forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));setMode(S.mode);
+
+/* ---- マイク ---- */
+async function start(){
+ $('err').textContent='';
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('insecure');
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);src.connect(an);
+  running=true;base=null;$('go').textContent='計測停止';$('pill').textContent='計測中';$('pill').classList.add('on');wake();loop();
+ }catch(e){
+  $('err').textContent=e.message==='insecure'?'マイクが使えません。https:// のページとしてSafariで開いてください（ファイルを直接開くと動きません）':'マイクの許可が得られませんでした。設定 › Safari › マイク を確認してください';
+ }
+}
+function stop(){
+ running=false;cancelAnimationFrame(raf);
+ if(stream)stream.getTracks().forEach(t=>t.stop());if(src)src.disconnect();stream=src=null;
+ $('go').textContent='計測開始';$('pill').textContent='待機中';$('pill').classList.remove('on');$('mood').textContent='……静まり返った';
+ if(lock){lock.release().catch(()=>{});lock=null}
+}
+async function wake(){try{if('wakeLock' in navigator&&running)lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){wake();ac&&ac.resume()}});
+
+function loop(){
+ raf=requestAnimationFrame(loop);
+ an.getFloatTimeDomainData(buf);
+ let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];
+ lvl=Math.max(0,Math.min(MAX,20*Math.log10(Math.sqrt(s/buf.length)+1e-9)+S.cal));
+ disp=lvl>disp?lvl:disp+(lvl-disp)*.12;
+ const now=performance.now();
+ if(lvl>=peak||now-peakAt>1500){if(lvl>=peak){peak=lvl;peakAt=now}else peak=Math.max(lvl,peak-.4)}
+ if(lvl>maxRec&&!alarmOn&&now>coolUntil)maxRec=lvl;
+ if(!alarmOn&&now>coolUntil){
+  if(base===null)base=lvl;
+  base+=(lvl-base)*(lvl>base?.008:.05);
+  const hit=S.mode==='abs'?lvl>=S.th:lvl-base>=S.jump;
+  if(hit)fire(lvl,false);
+ }
+ if(now-lastHist>33){hist.push(lvl);if(hist.length>HN)hist.shift();lastHist=now;drawHist()}
+ render();
+}
+
+/* ---- 表示 ---- */
+const moods=[[.45,'……静かすぎる'],[.7,'何かが……いる'],[.88,'来る……来る……'],[1,'!!! 気配が近い !!!']];
+function render(){
+ const t=target();$('num').textContent=Math.round(disp);
+ const r=(disp-MIN)/Math.max(1,t-MIN);
+ $('num').className=r>=.92?'hot':r>=.75?'warn':'';
+ if(!alarmOn)$('mood').textContent=(moods.find(m=>r<m[0])||moods[3])[1];
+ $('fill').style.width=pos(disp)+'%';$('peakT').style.left=pos(peak)+'%';$('mark').style.left=pos(t)+'%';
+ $('base').textContent=base===null?'--':Math.round(base)+' dB';
+ $('max').textContent=maxRec?Math.round(maxRec)+' dB':'--';
+}
+const cv=$('cv'),cx=cv.getContext('2d');
+function drawHist(){
+ const W=cv.clientWidth,H=cv.clientHeight,d=window.devicePixelRatio||1;
+ if(cv.width!==W*d||cv.height!==H*d){cv.width=W*d;cv.height=H*d}
+ cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,W,H);
+ const y=v=>H-pos(v)/100*H,ty=y(target());
+ cx.fillStyle='rgba(255,40,60,.08)';cx.fillRect(0,0,W,ty);
+ cx.setLineDash([6,6]);cx.strokeStyle='#ffd0d5';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,ty);cx.lineTo(W,ty);cx.stroke();cx.setLineDash([]);
+ cx.fillStyle='#ffd0d5';cx.font='13px "Zen Kaku Gothic New"';cx.fillText('判定ライン '+Math.round(target())+' dB',8,Math.max(14,ty-6));
+ if(hist.length<2)return;
+ const st=W/(HN-1),x0=W-(hist.length-1)*st;
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(255,42,61,.55)');g.addColorStop(1,'rgba(80,0,10,0)');
+ cx.beginPath();cx.moveTo(x0,H);hist.forEach((v,i)=>cx.lineTo(x0+i*st,y(v)));cx.lineTo(W,H);cx.fillStyle=g;cx.fill();
+ cx.beginPath();hist.forEach((v,i)=>i?cx.lineTo(x0+i*st,y(v)):cx.moveTo(x0,y(v)));cx.strokeStyle='#ff2a3d';cx.lineWidth=2;cx.stroke();
+}
+const ro=new ResizeObserver(drawHist);ro.observe(cv);
+
+/* ---- 発動 ---- */
+function fire(v,test){
+ alarmOn=true;count++;$('cnt').textContent=count;
+ $('aDb').textContent=test?'TEST':Math.round(v);$('alarm').classList.add('show');
+ const f=$('cdF');f.style.transition='none';f.style.width='100%';void f.offsetWidth;f.style.transition='width '+S.hold+'s linear';f.style.width='0%';
+ $('mood').textContent='ビクッ……！';
+ log.unshift({t:new Date(),v,test});if(log.length>50)log.pop();renderLog();
+ buzz();clearTimeout(tmr);tmr=setTimeout(endAlarm,S.hold*1000);
+}
+function endAlarm(){
+ if(!alarmOn)return;alarmOn=false;clearTimeout(tmr);$('alarm').classList.remove('show');
+ coolUntil=performance.now()+900;base=null;stopBuzz();
+}
+const pad=n=>String(n).padStart(2,'0');
+function renderLog(){
+ $('log').innerHTML=log.length?log.map(l=>'<li><span>'+pad(l.t.getHours())+':'+pad(l.t.getMinutes())+':'+pad(l.t.getSeconds())+(l.test?'（テスト）':'')+'</span><b>'+(l.test?'—':Math.round(l.v)+' dB')+'</b></li>').join(''):'<li class="empty">まだ誰も叫んでいない…</li>';
+}
+
+/* ---- ブザー（Web Audioで生成） ---- */
+let nodes=[];
+function stopBuzz(){nodes.forEach(n=>{try{n.stop()}catch(e){}});nodes=[]}
+function buzz(){
+ if(S.sound==='none'||!ac)return;ac.resume();stopBuzz();
+ const t=ac.currentTime,d=Math.min(S.hold,3),v=S.vol/100*.45,g=ac.createGain();g.connect(ac.destination);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.setValueAtTime(v,t+d-.1);g.gain.linearRampToValueAtTime(0,t+d);
+ const osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(g);o.start(t);o.stop(t+d);nodes.push(o);return o};
+ if(S.sound==='buzzer'){osc('sawtooth',140);osc('square',147);osc('square',280)}
+ else if(S.sound==='siren'){const o=osc('sawtooth',650);for(let k=0;k<d;k+=.5){o.frequency.linearRampToValueAtTime(1250,t+k+.25);o.frequency.linearRampToValueAtTime(650,t+k+.5)}}
+ else{
+  const nb=ac.createBuffer(1,Math.ceil(ac.sampleRate*d),ac.sampleRate),ch=nb.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+  const n=ac.createBufferSource();n.buffer=nb;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=3;
+  bp.frequency.setValueAtTime(2600,t);bp.frequency.exponentialRampToValueAtTime(500,t+d);n.connect(bp);bp.connect(g);n.start(t);n.stop(t+d);nodes.push(n);
+  const o=osc('sawtooth',950);o.frequency.exponentialRampToValueAtTime(180,t+d);
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=9;lg.gain.value=60;lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+d);nodes.push(lfo);
+ }
+}
+
+/* ---- ボタン ---- */
+$('go').addEventListener('click',()=>running?stop():start());
+$('test').addEventListener('click',async()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){}fire(0,true)});
+$('reset').addEventListener('click',()=>{count=0;maxRec=0;log.length=0;hist.length=0;base=null;$('cnt').textContent=0;renderLog();render();drawHist()});
+$('alarm').addEventListener('click',endAlarm);
+render();
+}
+</script>
+</body>
+</html>

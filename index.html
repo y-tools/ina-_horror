@@ -38,15 +38,10 @@ html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;height:100dvh}
 header{padding:14px max(3vw,16px) 4px}
 .hr{display:flex;align-items:center;gap:10px}
-.diffRow{display:flex;align-items:center;gap:14px;margin:0 0 16px}
-.dl{font:400 18px "Dela Gothic One";color:#d9a5aa;white-space:nowrap}
-.diff{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.diff button{min-height:64px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:#160809;color:var(--dim);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;opacity:.7}
-.diff b{font:400 clamp(20px,2.6vw,26px) "Dela Gothic One";letter-spacing:.06em}
-.diff small{font-size:14px}
-.diff button.on{opacity:1;color:#fff;background:linear-gradient(#8e0015,#4a0009);border-color:#ff5262;box-shadow:0 0 18px rgba(255,30,50,.45)}
-.diff button[data-d=hard].on{background:linear-gradient(#ff2a3d,#8e0015);border-color:#fff}
-.diff button.on b::before{content:"▶ "}
+.diff{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--panel)}
+.diff button{min-height:48px;padding:0 18px;border:0;background:transparent;color:var(--dim);font-weight:700;cursor:pointer}
+.diff button.on{background:#7a0012;color:#fff}
+.diff button[data-d=hard].on{background:#d0001f;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
 .gear{min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:#e6c3c6;font-weight:700;cursor:pointer}
 main{flex:1;display:flex;padding:8px max(3vw,16px) 14px;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:inset 0 0 60px rgba(120,0,15,.18)}
@@ -83,15 +78,12 @@ main{flex:1;display:flex;padding:8px max(3vw,16px) 14px;min-height:0}
 .btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 #err{color:#ff9aa4;font-size:14px;margin-top:10px;min-height:1em}
 </style>
-<header><h1>恐怖デシベル計</h1><div class="hr"><span class="pill" id="pill">待機中</span><button class="gear" id="openSet" aria-controls="panel">⚙ 設定</button></div></header>
+<header><h1>恐怖デシベル計</h1><div class="hr"><span class="pill" id="pill">待機中</span><div class="diff" role="group" aria-label="難易度"><button data-d="normal">ノーマル</button><button data-d="hard">ハード</button></div><button class="gear" id="openSet" aria-controls="panel">⚙ 設定</button></div></header>
 <main>
 <section class="card" id="stage">
  <div class="read"><div id="num" class="idle">0</div><div class="uc"><div id="dBadge" class="badge">ノーマル</div><div class="unit">dB</div></div></div>
  <div id="mood">……マイクを起こしてください</div>
-<div class="diffRow"><span class="dl">難易度</span><div class="diff" role="group" aria-label="難易度">
-  <button data-d="normal"><b>ノーマル</b><small>大きく叫んだらアウト</small></button>
-  <button data-d="hard"><b>ハード</b><small>声が出ただけでアウト</small></button></div></div>
- <div class="bar"><div id="fill"></div><div id="peakT"></div><div id="mark"></div></div>
+<div class="bar"><div id="fill"></div><div id="peakT"></div><div id="mark"></div></div>
  <div class="scale"><span>30</span><span>50</span><span>70</span><span>90</span><span>110</span><span>130</span></div>
  <div class="stats">
   <div><span>平常レベル</span><b id="base">--</b></div>
